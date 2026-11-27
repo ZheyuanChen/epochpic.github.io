@@ -121,6 +121,9 @@ the string "end" to end at the end of the simulation. This is the
 default value. When using this parameter, the laser end is clipped
 straight to zero at $t > t_end$. To get a soft end use the
 **t_profile** parameter to ramp the laser down to zero.
+- `use_custom_profile` - Read the laser amplitude and, optionally, its
+phase from files instead of the analytic expressions (`epoch2d` and
+`epoch3d` only). See [below](#custom_profiles).
 If you add multiple laser blocks to the initial conditions file then the
 multiple lasers will be additively combined on the boundary.
 
@@ -166,8 +169,334 @@ includes a high order field solver to attempt to reduce this.
 
 
 
+# Custom profiles from files {#custom_profiles}
+
+In `epoch2d` and `epoch3d`, the amplitude and phase of a laser can be read
+from data files instead of the analytic `profile`, `t_profile` and `phase`
+expressions. The injected field is
+
+$$
+E = E_0 A \sin(\omega t + \varphi),
+$$
+
+where $E_0$ is the peak field set by `amp` or `intensity_w_cm2`, and the
+amplitude $A$ and phase $\varphi$ are arbitrary functions of the
+transverse coordinates on the boundary and, optionally, of time. This is
+useful for profiles that cannot be written as one of EPOCH's analytic
+functions, and for driving EPOCH with the output of a laser propagation
+code such as [LASY](https://github.com/LASY-org/lasy). `epoch1d` does
+not support custom profiles.
+
+Each laser block uses one of two modes:
+
+- **Spatiotemporal** (`use_spatiotemporal_profile = T`). The amplitude
+  $A(\mathrm{transverse}, t)$ is read from file and interpolated onto the
+  boundary at every time step: $A(y, t)$ in 2D and
+  $A(\mathrm{tr1}, \mathrm{tr2}, t)$ in 3D.
+- **Static spatial** (`use_spatiotemporal_profile = F`). A
+  time-independent amplitude $A(\mathrm{transverse})$ is read from file
+  and interpolated onto the boundary once at start-up; the temporal
+  envelope is set in the deck with `t_profile`.
+
+In both modes the phase can also be read from file, on the same grid as
+the amplitude.
+
+## 2D parameters {#custom_profiles_2d}
+
+```perl
+begin:laser
+   boundary = x_min
+   intensity_w_cm2 = 1.0e22
+   lambda = 1.0 * micron
+   pol = 0
+
+   use_custom_profile = T
+   use_spatiotemporal_profile = T
+   profile_data_file = amplitude.dat
+
+   n_t = 50
+   n_y = 30
+   y_min = -10.0 * micron
+   y_max = 10.0 * micron
+   t_start = 0
+   t_end = 30 * femto
+
+   use_phase_from_file = T
+   phase_data_file = phase.dat
+end:laser
+```
+
+- `use_custom_profile` - Logical flag which turns on custom profiles. It
+must be "T" for any of the parameters below to take effect. The default
+is "F", which leaves the standard laser behaviour unchanged.
+
+- `use_spatiotemporal_profile` - Logical flag which selects the mode. If
+"T", the amplitude $A(y, t)$ is read and interpolated at every time step.
+If "F", a static profile $A(y)$ is read and interpolated once at start-up,
+and the temporal envelope comes from `t_profile`. The default is "T" in
+`epoch2d` and "F" in `epoch3d`, so it is best to set it explicitly.
+
+- `profile_data_file` - Path to the amplitude file. Relative paths are
+taken from the output directory; absolute paths are used as given. The
+default is "temporal_spatial_profile.dat" (spatiotemporal) or
+"spatial_profile.dat" (static).
+
+- `n_t_points` - Number of time points in the file. Required in the
+spatiotemporal mode. "n_t" is accepted as an alias.
+
+- `n_transverse_points` - Number of transverse points in the file (at
+least 2). Required in both modes. "n_y" is accepted as an alias.
+
+- `profile_transverse_min`, `profile_transverse_max` - Transverse
+bounds of the profile grid, in metres. Required in both modes. "y_min"
+and "y_max" are accepted as aliases. For a laser on a $y$ boundary the
+transverse axis is $x$, so the `profile_transverse_*` names read better
+there.
+
+- `t_start`, `t_end` - The standard laser start and end times also set
+the time axis of the profile grid, which runs from `t_start` to `t_end`
+with `n_t` uniformly spaced points. The laser is off outside this window.
+
+- `use_phase_from_file` - Logical flag. If "T", the phase is also read
+from file: $\varphi(y, t)$ is interpolated at every time step in the
+spatiotemporal mode, and $\varphi(y)$ once at start-up in the static
+mode. Any `phase` expression in the deck is then ignored. The default is
+"F", in which case the phase is set by `phase` as usual.
+
+- `phase_data_file` - Path to the phase file, in radians, resolved in
+the same way as `profile_data_file`. It must be on the same grid as the
+amplitude file. The default is "phase_profile.dat".
+
+## 3D parameters {#custom_profiles_3d}
+
+In 3D the boundary has two transverse axes, called `tr1` and `tr2`. Their
+meaning depends on the boundary the laser is attached to:
+
+| boundary | tr1 axis | tr2 axis |
+|----------|----------|----------|
+| `x_min`, `x_max` | $y$ | $z$ |
+| `y_min`, `y_max` | $x$ | $z$ |
+| `z_min`, `z_max` | $x$ | $y$ |
+
+A spatiotemporal laser on `x_min` with amplitude and phase from files,
+written with the axis names:
+
+```perl
+begin:laser
+   boundary = x_min
+   intensity_w_cm2 = 1.0e22
+   lambda = 1.0 * micron
+   pol = 0
+
+   use_custom_profile = T
+   use_spatiotemporal_profile = T
+   profile_data_file = amplitude.dat
+
+   n_y_points = 48
+   n_z_points = 40
+   n_t_points = 16
+   y_min = -8.0 * micron
+   y_max = 8.0 * micron
+   z_min = -8.0 * micron
+   z_max = 8.0 * micron
+   t_start = 0
+   t_end = 60 * femto
+
+   use_phase_from_file = T
+   phase_data_file = phase.dat
+end:laser
+```
+
+The same grid with the boundary-independent names, which suit decks
+written by tools that do not know the boundary:
+
+```perl
+   n_tr1 = 48
+   n_tr2 = 40
+   n_t = 16
+   tr1_min = -8.0 * micron
+   tr1_max = 8.0 * micron
+   tr2_min = -8.0 * micron
+   tr2_max = 8.0 * micron
+```
+
+`use_custom_profile`, `use_spatiotemporal_profile`, `profile_data_file`,
+`use_phase_from_file`, `phase_data_file`, `t_start` and `t_end` behave as
+in 2D. The grid is declared with:
+
+- `n_transverse1_points`, `n_transverse2_points` - Number of points along
+tr1 and tr2 (at least 2 each). Required in both modes. "n_tr1" and
+"n_tr2" are accepted as aliases.
+
+- `n_t_points` - Number of time points (at least 2). Required in the
+spatiotemporal mode and ignored in the static mode. "n_t" is accepted as
+an alias.
+
+- `profile_transverse1_min`, `profile_transverse1_max`,
+`profile_transverse2_min`, `profile_transverse2_max` - Bounds of the
+profile grid along tr1 and tr2, in metres. Required in both modes.
+"tr1_min", "tr1_max", "tr2_min" and "tr2_max" are accepted as aliases.
+
+- `n_{x,y,z}_points` (or `n_{x,y,z}`), `{x,y,z}_min`, `{x,y,z}_max` -
+Axis-named aliases for the point counts and bounds above, mapped to tr1
+or tr2 according to the table. Naming the propagation axis (for example
+`n_x_points` for an `x_min` laser) is an error; EPOCH reports the element
+and its line.
+
+## File format {#custom_profiles_file_format}
+
+All files are [raw binary][Binary_files] without a header: the shape and
+bounds are declared in the deck as above. Each file holds 64-bit IEEE 754
+floating-point values in Fortran (column-major) order:
+
+- **2D spatiotemporal** $A(y, t)$: $y$ varies fastest, then time;
+  $n_y n_t$ values.
+- **2D static** $A(y)$: $n_y$ values.
+- **3D spatiotemporal** $A(\mathrm{tr1}, \mathrm{tr2}, t)$: tr1 varies
+  fastest, then tr2, then time; $n_{\rm tr1} n_{\rm tr2} n_t$ values.
+- **3D static** $A(\mathrm{tr1}, \mathrm{tr2})$: tr1 varies fastest;
+  $n_{\rm tr1} n_{\rm tr2}$ values.
+
+EPOCH checks the file size against the declared shape when it loads the
+file and stops, giving the expected and actual sizes, if they differ. The
+check cannot detect a transposed array of the same size, so the order
+above must be respected.
+
+The grids must be uniform: EPOCH rebuilds the axes from the declared
+bounds and point counts, like `numpy.linspace`. Amplitudes should be
+normalised to $[0, 1]$, since EPOCH multiplies them by the peak field.
+Phases are in radians and are used as given, with no offset added.
+
+Interpolation is linear in each axis. In the spatiotemporal mode, points
+outside the declared transverse bounds get zero amplitude and phase; in
+the static mode they take the value at the nearest edge of the grid. In
+both cases the grid should cover the part of the boundary the laser is
+meant to illuminate, with some margin.
+
+In NumPy, the Fortran order above is a C-ordered array with the axes
+reversed, written with `tofile()`; no transpose is needed:
+
+| file | NumPy shape |
+|------|-------------|
+| 2D spatiotemporal | `(n_t, n_y)` |
+| 2D static | `(n_y,)` |
+| 3D spatiotemporal | `(n_t, n_tr2, n_tr1)` |
+| 3D static | `(n_tr2, n_tr1)` |
+
+Files for the 2D example above:
+
+```python
+import numpy as np
+
+N_T, N_Y = 50, 30
+Y_MIN, Y_MAX = -10e-6, 10e-6
+T_START, T_END = 0.0, 30e-15
+
+y = np.linspace(Y_MIN, Y_MAX, N_Y)
+t = np.linspace(T_START, T_END, N_T)
+tg, yg = np.meshgrid(t, y, indexing="ij")  # shape (N_T, N_Y)
+
+t0, tau, w0 = 15e-15, 5e-15, 3e-6
+amplitude = np.exp(-(((tg - t0) / tau) ** 2)) * np.exp(-((yg / w0) ** 2))
+amplitude.astype(np.float64).tofile("amplitude.dat")
+
+phase = np.zeros((N_T, N_Y))  # flat phase
+phase.astype(np.float64).tofile("phase.dat")
+```
+
+Files for the 3D example above (an `x_min` laser, so tr1 is $y$ and tr2
+is $z$):
+
+```python
+import numpy as np
+
+N_Y, N_Z, N_T = 48, 40, 16  # n_tr1, n_tr2, n_t
+Y_MIN, Y_MAX = -8e-6, 8e-6
+Z_MIN, Z_MAX = -8e-6, 8e-6
+T_START, T_END = 0.0, 60e-15
+
+y = np.linspace(Y_MIN, Y_MAX, N_Y)
+z = np.linspace(Z_MIN, Z_MAX, N_Z)
+t = np.linspace(T_START, T_END, N_T)
+tg, zg, yg = np.meshgrid(t, z, y, indexing="ij")  # shape (N_T, N_Z, N_Y)
+
+t0, tau, w0 = 30e-15, 10e-15, 3e-6
+amplitude = np.exp(-(((tg - t0) / tau) ** 2)) * np.exp(-(yg**2 + zg**2) / w0**2)
+amplitude.astype(np.float64).tofile("amplitude.dat")
+
+phase = np.zeros((N_T, N_Z, N_Y))
+phase.astype(np.float64).tofile("phase.dat")
+```
+
+## Phase convention {#custom_profiles_phase}
+
+EPOCH adds the carrier phase $\omega t$ itself, so the phase file must
+hold only the slowly varying envelope phase $\varphi$, not the carrier.
+This is the same in 2D and 3D.
+
+A complex envelope from LASY describes the field
+$E = |E| \cos(\omega_0 t - \varphi_{\rm LASY})$. The phase to write for
+EPOCH is
+
+$$
+\varphi = -(\varphi_{\rm LASY} - \varphi_{\rm ref}) - \varphi_{\rm Gouy},
+$$
+
+where $\varphi_{\rm ref}$ is the on-axis phase at the time of peak
+intensity and $\varphi_{\rm Gouy}$ is the Gouy phase. Subtracting
+$\varphi_{\rm ref}$ removes the arbitrary global phase that the
+propagator imprints on the envelope; without it, a comparison with an
+analytic laser can be off by a large constant phase. The $\pi/2$ that
+converts $\cos$ to $\sin$ is a constant and does not change the shape of
+the field; the sign and the reference subtraction are what matter.
+
+## Two polarisation channels {#custom_profiles_two_channels}
+
+One custom-profile laser block drives one transverse field component. To
+control both components independently, for example for elliptical or
+circular polarisation or any state that is not a single scalar profile,
+add a second block on the same boundary with `pol` rotated by 90°. Each
+block reads its own files:
+
+```perl
+begin:laser
+   boundary = x_min
+   pol = 0
+   profile_data_file = amplitude_h.dat  # drives Ey
+   # other parameters as above
+end:laser
+
+begin:laser
+   boundary = x_min
+   pol = 90
+   profile_data_file = amplitude_v.dat  # drives Ez
+   # other parameters as above
+end:laser
+```
+
+Each block keeps its own copy of its data, so the two files may differ in
+shape and resolution.
+
+## Limitations and memory use {#custom_profiles_limitations}
+
+- `epoch1d` does not support custom profiles.
+- All grids must be uniform.
+- In 2D, the whole profile array is held by every rank.
+- In 3D, each MPI rank holds only the part of a spatiotemporal array
+  that covers its own patch of the laser boundary (plus one cell),
+  loaded one time slice at a time, so the memory per rank is roughly the
+  rank's fraction of the boundary times
+  $8 n_{\rm tr1} n_{\rm tr2} n_t$ bytes. The file is read after the
+  initial load balance (`use_pre_balance`), and with dynamic load
+  balancing (`use_balance = T`) it is read again whenever the domain is
+  redistributed.
+- In 3D, a laser on a $y$ or $z$ boundary with a moving window keeps the
+  whole array on every rank, since the window moves along its tr1 axis
+  ($x$).
+
 <!-- ########################  Cross references  ######################## -->
 
 
 [Input_deck]: /documentation/input_deck/input_deck
 [Input_deck_boundaries]: /documentation/input_deck/input_deck_boundaries
+[Binary_files]: /documentation/input_deck/binary_files
