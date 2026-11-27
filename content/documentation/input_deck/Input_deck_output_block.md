@@ -340,6 +340,13 @@ particle's $\gamma$-factor. Requires compiler flag
 - `work_{x,y,z}_total` - Same as above, but the work is integrated over the entire simulation
 duration. The sum of all three components equals the particle's
 $\gamma$-factor. Requires compiler flag "WORK_DONE_INTEGRATED".
+- `spin_{x,y,z}`, `spin_{x,y,z}_rf` - The dumpmask for the per-particle
+lepton spin or photon Stokes vector, in the lab frame and as stored
+(rest-frame spin, or Stokes vector on the photon's reference axes)
+respectively. `spin_{x,y,z}_rf` is a restart variable. Requires the
+compiler flag **`-DSPIN`**; see the [spin and
+polarisation][Input_deck_spin__output] page for the aliases and how to
+interpret the output.
 - `id` - Global particle ID. See below for details.
 Particle IDs are useful if you want to track the progress of each
 particle throughout the simulation. Since they increase the size of each
@@ -692,3 +699,4 @@ contains ey, step 4 a0002.sdf contains ex, ey and b0000.sdf contains ez.
 [Input_deck]: /documentation/input_deck/input_deck
 [Input_deck_dist_fn]: /documentation/input_deck/input_deck_dist_fn
 [Maths_parser__constants]: /documentation/code_details/maths_parser#constants
+[Input_deck_spin__output]: /documentation/input_deck/input_deck_spin#output

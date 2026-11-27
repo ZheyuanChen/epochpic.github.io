@@ -200,6 +200,11 @@ electronvolts rather than Kelvin, i.e. using 1ev = 11604.5K .
 $kg\ ms^{-1}$ to the distribution function for this species. By default,
 the drift is zero.
 - `offset` - File offset. See below for details.
+- `spin_{x,y,z}`, `spin`, `polarisation_{x,y,z}`,
+`anomalous_magnetic_moment` - The initial lepton spin, photon Stokes
+vector and anomalous magnetic moment. These require the compiler flag
+**`-DSPIN`** and are described on the [spin and
+polarisation][Input_deck_spin] page.
 
 # Loading data from a file {#loading_data_from_a_file}
 
@@ -560,3 +565,4 @@ end:species
 [Input_deck_subset]: /documentation/input_deck/input_deck_subset
 [Maths_parser__constants]: /documentation/code_details/maths_parser#constants
 [Using_delta_f]: /documentation/code_details/using_delta_f
+[Input_deck_spin]: /documentation/input_deck/input_deck_spin

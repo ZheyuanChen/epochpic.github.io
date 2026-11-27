@@ -103,6 +103,12 @@ end:bremsstrahlung
   Default is "F". If "T", electrons and positrons share the same 
   parameter values set in the bremsstrahlung block.
 
+The spin options of this block (`bh_spin_transfer`,
+`brem_spin_polarisation` and related keys), which give Bethe-Heitler
+pairs their spins and bremsstrahlung photons their polarisation, require
+the compiler flag **`-DSPIN`** and are described on the [spin and
+polarisation][Input_deck_spin] page.
+
 Bremsstrahlung, like QED, requires the code to know which species are electrons
 and which are photons, so uses the same identify system (with
 `identify:brem_photon` for a bremsstrahlung-only photon species).
@@ -165,3 +171,4 @@ positron species present read in from the input deck. Additional identity aliase
 
 [Input_deck]: /documentation/input_deck/input_deck
 [Input_deck_qed]: /documentation/input_deck/input_deck_qed
+[Input_deck_spin]: /documentation/input_deck/input_deck_spin

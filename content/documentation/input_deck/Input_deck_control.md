@@ -168,6 +168,10 @@ default value is "F".
 whether EPOCH should correct for residual DC current in the initial
 conditions. If set to true, the DC current in the initial conditions is
 calculated and is subtracted from all subsequent current depositions.
+- `use_tbmt` - Logical flag which turns spin precession (the
+Thomas–Bargmann–Michel–Telegdi equation) on or off. It is provided for
+testing. Requires the compiler flag **`-DSPIN`**; see the [spin and
+polarisation][Input_deck_spin] page. The default value is "T".
 
 -   `allow_cpu_reduce` - Logical flag which allows the
     number of CPUs used to be reduced from the number specified. In some
@@ -559,3 +563,4 @@ Comptes Rendus Mcanique, 2014
 [Input_deck_species__ionisation]: /documentation/input_deck/input_deck_species.html#ionisation
 [Input_deck_species__particle_migration_between_species]: /documentation/input_deck/input_deck_species#particle_migration_between_species
 [Maths_parser__constants]: /documentation/code_details/maths_parser#constants
+[Input_deck_spin]: /documentation/input_deck/input_deck_spin

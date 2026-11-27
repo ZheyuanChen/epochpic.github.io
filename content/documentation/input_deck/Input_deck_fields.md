@@ -47,6 +47,15 @@ for more details.
 Any valid maths parser expression can be used to set up the fields, and
 no check is made to ensure that the $\nabla.B = 0$ is satisfied.
 
+- `ex_external,ey_external,ez_external`,
+`bx_external,by_external,bz_external` - Uniform external fields, added
+to the fields that particles see in the particle push, the spin
+precession and the QED routines, but not put on the grid. They do not
+obey Maxwell's equations and do not appear in field dumps. They may
+depend on `time` but not on position, and are intended for testing
+particle and spin dynamics in prescribed fields. The default value is
+zero.
+
 
 
 <!-- ########################  Cross references  ######################## -->

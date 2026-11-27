@@ -79,6 +79,16 @@ Default value is "T".
 - `amplify_LBW_factor` - Real flag to artificially modify the linear
 Breit Wheeler rate. Default value is 1.0.
 
+- `use_emission_substeps` - Logical flag which determines whether photon
+emission is followed event by event within each time step (see
+[below](#emission_substeps)). "F" restores the original emission step.
+The default is "T".
+
+The spin- and polarisation-resolved versions of these processes, and the
+options that control them, are described on the [spin and
+polarisation][Input_deck_spin] page. They require the compiler flag
+**`-DSPIN`**.
+
 QED also requires that the code now know which species are electrons,
 positrons and photons. The species type is specified using a single
 "identify" tag in a species block. To specify an electron the block in
@@ -152,6 +162,29 @@ GitHub server may include other input deck blocks. These should
 be described in additional documentation provided with the version of
 the code that you have.
 
+# Emission sub-steps {#emission_substeps}
+
+EPOCH samples QED events with the optical-depth method: each particle
+draws a random optical depth when it is created, and at every time step
+this is reduced by the event rate times the time step. An event occurs
+when the optical depth reaches zero. In the original scheme the event is
+placed at the end of the step, whichever point in the step the optical
+depth actually ran out, and at most one photon is emitted per step.
+
+With `use_emission_substeps = T`, the fields at a lepton are held fixed
+within a time step and its emissions are followed one by one. If the
+optical depth runs out part-way through the step, the photon is emitted
+at that moment, a new optical depth is drawn, and the rest of the step is
+treated in the same way. A lepton can therefore emit several photons in
+one step, and for a rate held fixed within the step the event times
+follow the exponential survival law. With spin enabled, the spin first
+evolves as that of a lepton that has not emitted up to the moment of
+emission. The original step corresponds to an effective emission rate
+$W_{\rm eff} = (1 - e^{-W\Delta t})/\Delta t = W - W^2\Delta t/2 + \dots$,
+and spin results then carry a bias linear in $W\Delta t$ (a few per cent
+in the Sokolov–Ternov relaxation time at $\chi_e = 0.1$ with
+$W\Delta t \approx 0.015$).
+
 # References
 
 <references />
@@ -174,3 +207,4 @@ the code that you have.
 
 [Input_deck]: /documentation/input_deck/input_deck
 [bremsstrahlung_deck]: /documentation/input_deck/input_deck_bremsstrahlung
+[Input_deck_spin]: /documentation/input_deck/input_deck_spin

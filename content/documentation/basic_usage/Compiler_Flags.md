@@ -89,6 +89,10 @@ are:
     are used by the Trident process for pair production.
 -   BREMSSTRAHLUNG - Similar to photons, but for modelling bremsstrahlung
     radiation instead of QED emission.
+-   SPIN - Each particle carries a spin vector (leptons) or Stokes vector
+    (photons). This enables spin precession and, with PHOTONS or
+    BREMSSTRAHLUNG, spin- and polarisation-resolved QED and
+    bremsstrahlung processes (see [here][Input_deck_spin]).
 -   PREFETCH - This enables an Intel-specific code optimisation.
 -   PARSER_DEBUG - The code outputs more detailed information whilst
     parsing the input deck. This is a debug mode for code development.
@@ -198,3 +202,4 @@ permanently disabled.
 [Input_deck_qed]: /documentation/input_deck/input_deck_qed
 [Input_deck_subset]: /documentation/input_deck/input_deck_subset
 [Using_delta_f]: /documentation/code_details/using_delta_f
+[Input_deck_spin]: /documentation/input_deck/input_deck_spin
